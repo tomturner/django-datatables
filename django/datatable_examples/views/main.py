@@ -401,9 +401,9 @@ class Example8(MainMenu, DatatableView):
         return query
 
 
-class DhtmlxTreeGridExample(MainMenu, DatatableView):
+class TreeGridExample(MainMenu, DatatableView):
     """
-    DHTMLX-style tree grid demo with inline editing.
+    Tree grid demo with inline editing.
     Parent rows come from Company and child rows come from Person.
     """
 
@@ -501,7 +501,7 @@ class DhtmlxTreeGridExample(MainMenu, DatatableView):
 
     def add_to_context(self, **kwargs):
         return {'description': '''
-        DHTMLX-style tree grid built with django-datatables.<br>
+        Tree grid built with django-datatables.<br>
         Expand/collapse rows and inline-edit both parent and child records.
         '''}
 

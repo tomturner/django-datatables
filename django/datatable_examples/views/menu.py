@@ -37,7 +37,7 @@ class MainMenu(DemoViewMixin, AjaxHelpers, MenuMixin):
             'selection_example',
             'modal_filter',
             'spreadsheet',
-            ('dhtmlx_tree_grid', 'DHTMLX Tree Grid'),
+            ('tree_grid', 'Tree Grid'),
         )
 
     def get_context_data(self, **kwargs):
