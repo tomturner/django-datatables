@@ -1,5 +1,6 @@
 import csv
 import json
+from collections import defaultdict
 
 from datatable_examples import models
 from datatable_examples.models import Tags
@@ -398,6 +399,111 @@ class Example8(MainMenu, DatatableView):
 
         query += people
         return query
+
+
+class DhtmlxTreeGridExample(MainMenu, DatatableView):
+    """
+    DHTMLX-style tree grid demo with inline editing.
+    Parent rows come from Company and child rows come from Person.
+    """
+
+    model = models.Company
+
+    @staticmethod
+    def setup_table(table):
+        table.add_columns(
+            CollapseButton(column_name='collapsed', field='collapsed'),
+            '.level',
+            '.row_id',
+            '.model_type',
+            '.model_id',
+            '.node_id',
+            ColumnBase(column_name='item_name', field='item_name', title='Item', column_defs={'orderable': False}),
+            ColumnBase(column_name='detail', field='detail', title='Details'),
+            ColumnBase(column_name='type', field='type'),
+        )
+        table.edit_fields = ['item_name', 'detail']
+        table.sort('node_id', 'level')
+        table.add_js_filters('expand', 'level', id_column='node_id')
+        table.table_options['column_id'] = table.find_column('row_id')[1]
+        table.column('collapsed').column_defs['orderable'] = False
+        table.column('type').column_defs['orderable'] = False
+
+    @staticmethod
+    def get_table_query(table, **kwargs):
+        rows = []
+        people_by_company = defaultdict(list)
+        people = models.Person.objects.values('id', 'company_id', 'first_name', 'surname').order_by('company_id', 'id')
+        for person in people:
+            people_by_company[person['company_id']].append(person)
+
+        companies = table.model.objects.values('id', 'name', 'order').order_by('id')
+        for company in companies:
+            rows.append({
+                'collapsed': '+',
+                'level': 0,
+                'row_id': (company['id'] * 10),
+                'model_type': 'company',
+                'model_id': company['id'],
+                'node_id': company['id'],
+                'item_name': company['name'],
+                'detail': '' if company['order'] is None else company['order'],
+                'type': 'Company',
+            })
+            for person in people_by_company.get(company['id'], []):
+                rows.append({
+                    'collapsed': ' ',
+                    'level': 1,
+                    'row_id': (person['id'] * 10) + 1,
+                    'model_type': 'person',
+                    'model_id': person['id'],
+                    'node_id': person['company_id'],
+                    'item_name': person['first_name'],
+                    'detail': person['surname'],
+                    'type': 'Person',
+                })
+        return rows
+
+    def row_edit(self, **kwargs):
+        table = self.tables[kwargs['table_id']]
+        if not table.columns:
+            self.setup_table(table)
+        row_data = json.loads(kwargs.pop('row_data'))
+        changed_column_no = int(kwargs['changed'][0])
+        changed_column_name = table.columns[changed_column_no].column_name
+        model_type_col = table.find_column('model_type')[1]
+        model_id_col = table.find_column('model_id')[1]
+        model_type = row_data[model_type_col]
+        model_id = int(row_data[model_id_col])
+        new_value = row_data[changed_column_no]
+
+        if model_type == 'company':
+            company = models.Company.objects.get(pk=model_id)
+            if changed_column_name == 'item_name':
+                company.name = new_value
+            elif changed_column_name == 'detail':
+                text_value = str(new_value).strip()
+                try:
+                    company.order = int(text_value) if text_value else None
+                    row_data[changed_column_no] = '' if company.order is None else company.order
+                except ValueError:
+                    row_data[changed_column_no] = '' if company.order is None else company.order
+            company.save()
+        elif model_type == 'person':
+            person = models.Person.objects.get(pk=model_id)
+            if changed_column_name == 'item_name':
+                person.first_name = new_value
+            elif changed_column_name == 'detail':
+                person.surname = new_value
+            person.save()
+
+        return self.command_response('refresh_row', row_no=kwargs['row_no'], table_id=kwargs['table_id'], data=row_data)
+
+    def add_to_context(self, **kwargs):
+        return {'description': '''
+        DHTMLX-style tree grid built with django-datatables.<br>
+        Expand/collapse rows and inline-edit both parent and child records.
+        '''}
 
 
 class Example9(MainMenu, DatatableView):

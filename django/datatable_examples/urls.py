@@ -23,6 +23,7 @@ urlpatterns = [
     path('example-6', main_views.Example6.as_view(), name='example6'),
     path('example-7', main_views.Example7.as_view(), name='example7'),
     path('example-8', main_views.Example8.as_view(), name='example8'),
+    path('dhtmlx-tree-grid', main_views.DhtmlxTreeGridExample.as_view(), name='dhtmlx_tree_grid'),
     path('example-9', main_views.Example9.as_view(), name='example9'),
     path('example-10', main_views.Example10.as_view(), name='example10'),
     path('example-11', main_views.Example11.as_view(), name='example11'),
