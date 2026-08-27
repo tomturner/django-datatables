@@ -24,9 +24,10 @@
         init: function (table, state_data) {
             django_datatables.qsa('#{{ table.table_id }}_wrapper .column-search, #{{ table.table_id }}_wrapper .column-search-select').forEach(function (el) {
                 try {
-                    el.value = state_data.columns[table.table.api().column(el.getAttribute('data-col') + ':name').index()].search.search
+                    if (state_data && state_data.columns) {
+                        el.value = state_data.columns[table.table.api().column(el.getAttribute('data-col') + ':name').index()].search.search
+                    }
                 } catch (e) {
-                    console.log(e)
                 }
                 if (el.getAttribute('data-col') != '' && el.value != '') {
                     table.table.api().draw(false)
