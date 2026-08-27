@@ -28,12 +28,12 @@
         django_datatables.sortable("#{{ datatable.table_id }}-filter-block");
         function collapse_all(html_id) {
             django_datatables.qsa("#" + html_id + "-filter-block .card-body").forEach(function (el) {
-                el.classList.remove('show');
+                django_datatables.toggleCollapse(el, false);
             });
         }
         function show_all(html_id) {
             django_datatables.qsa("#" + html_id + "-filter-block .card-body").forEach(function (el) {
-                el.classList.add('show');
+                django_datatables.toggleCollapse(el, true);
             });
         }
     </script>

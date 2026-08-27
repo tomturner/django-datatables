@@ -47,7 +47,13 @@
 
             this.buildfilter = function () {
                 var refresh = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : false;
-                this.filter_data = this.selected_texts();
+                this.filter_data = this.selected_values().map(function (value) {
+                    try {
+                        return decodeURI(value);
+                    } catch (e) {
+                        return value;
+                    }
+                });
                 if (refresh){
                     this.pTable.table.api().draw();
                 }
@@ -70,7 +76,8 @@
                 var sorted_keys = this.filter_calcs.sort_keys()
                 var k = sorted_keys.next()
                 while (!k.done){
-                    var label = k.value + ' (' + this.filter_calcs.badge_string(k.value) + ')'
+                    var count = this.filter_calcs.badge_string(k.value);
+                    var label = count ? (k.value + ' (' + count + ')') : k.value;
                     htmldata += optionhtml.replace(/%1/g, label).replace(/%6/g, encodeURI(k.value))
                     k = sorted_keys.next()
                 }

@@ -30,7 +30,8 @@ if (typeof django_datatables === 'undefined') {
             if (!el) return;
             if (selector) {
                 el.addEventListener(ev, function (e) {
-                    var target = e.target.closest(selector);
+                    var node = e.target && e.target.nodeType === 1 ? e.target : e.target.parentElement;
+                    var target = node && node.closest ? node.closest(selector) : null;
                     if (target && el.contains(target)) {
                         fn.call(target, e);
                     }
@@ -87,6 +88,21 @@ if (typeof django_datatables === 'undefined') {
             return dt;
         }
 
+        function layoutFromDom(dom) {
+            var letters = String(dom || '').replace(/[^a-z]/gi, '');
+            var layout = {
+                topStart: null,
+                topEnd: null,
+                bottomStart: null,
+                bottomEnd: null
+            };
+            if (letters.indexOf('l') !== -1) layout.topStart = 'pageLength';
+            if (letters.indexOf('f') !== -1) layout.topEnd = 'search';
+            if (letters.indexOf('i') !== -1) layout.bottomStart = 'info';
+            if (letters.indexOf('p') !== -1) layout.bottomEnd = 'paging';
+            return layout;
+        }
+
         function elementOf(obj) {
             if (!obj) return null;
             if (obj.nodeType) return obj;
@@ -104,13 +120,30 @@ if (typeof django_datatables === 'undefined') {
             return option ? option.text : '';
         }
 
-        function toggleCollapse(target) {
+        function toggleCollapse(target, show) {
             if (typeof target === 'string') target = qs(target);
             if (!target) return;
+            var showing;
             if (target.classList.contains('collapse')) {
-                target.classList.toggle('show');
+                if (typeof show === 'boolean') {
+                    target.classList.toggle('show', show);
+                    showing = show;
+                } else {
+                    showing = target.classList.toggle('show');
+                }
             } else {
-                target.style.display = (target.style.display === 'none') ? '' : 'none';
+                if (typeof show === 'boolean') {
+                    target.style.display = show ? '' : 'none';
+                    showing = show;
+                } else {
+                    showing = target.style.display === 'none';
+                    target.style.display = showing ? '' : 'none';
+                }
+            }
+            if (target.id) {
+                qsa('[data-target="#' + target.id + '"], [href="#' + target.id + '"]').forEach(function (el) {
+                    el.classList.toggle('collapsed', !showing);
+                });
             }
         }
 
@@ -236,8 +269,6 @@ if (typeof django_datatables === 'undefined') {
         }
 
         function row_send(button) {
-            var command = button.getAttribute('data-command');
-            var rowEl = closest(button, 'tr') || qs('#' + (button.id || ''));
             var tableEl = closest(button, 'table');
             var row_id = closest(button, 'tr') ? closest(button, 'tr').id : undefined;
             var table_id = tableEl ? tableEl.id : undefined;
@@ -342,9 +373,10 @@ if (typeof django_datatables === 'undefined') {
         }
 
         var columnsearch = function (settings, data, dataIndex, row_data) {
-            if (settings.sTableId in DataTables) {
-                for (var f = 0; f < DataTables[settings.sTableId].filters.length; f++) {
-                    if (!DataTables[settings.sTableId].filters[f].filter(row_data)) return false
+            var tableId = settings.tableId || settings.sTableId;
+            if (tableId in DataTables) {
+                for (var f = 0; f < DataTables[tableId].filters.length; f++) {
+                    if (!DataTables[tableId].filters[f].filter(row_data)) return false
                 }
                 return true
             }
@@ -1027,6 +1059,10 @@ if (typeof django_datatables === 'undefined') {
             init_setup(html_id)
             if (django_datatables.setup[html_id].datatable_setup != undefined){
                 Object.assign(dataTable_setup, django_datatables.setup[html_id].datatable_setup)
+            }
+            if (dataTable_setup.dom) {
+                dataTable_setup.layout = layoutFromDom(dataTable_setup.dom);
+                delete dataTable_setup.dom;
             }
             if (typeof (tablesetup.tableOptions.rowGroup) != 'undefined') {
                 dataTable_setup['rowGroup'] =

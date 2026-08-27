@@ -151,6 +151,11 @@
                 django_datatables.qsa(".tag-filter", context).forEach(function (el) {
                     el.addEventListener('click', this.this_fn('change_multi_input'))
                 }.bind(this))
+                django_datatables.qsa('.tag-container', context).forEach(function (el) {
+                    el.addEventListener('click', function () {
+                        django_datatables.toggleCollapse(el.getAttribute('data-target'));
+                    });
+                })
                 this.restore_state()
                 this.buildfilter(true)
             }

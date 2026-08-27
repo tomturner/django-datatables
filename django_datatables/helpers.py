@@ -4,8 +4,15 @@ from django.urls import reverse
 DUMMY_ID = 999999
 DUMMY_ID2 = 888888
 
+table_only_layout = {
+    'topStart': None,
+    'topEnd': None,
+    'bottomStart': None,
+    'bottomEnd': None,
+}
+
 simple_table = {
-    'dom': 't',
+    'layout': table_only_layout,
     'no_col_search': True,
     'no_footer': True,
     'pageLength': 400,
