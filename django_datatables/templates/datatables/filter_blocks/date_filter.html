@@ -23,13 +23,16 @@
             django_datatables.FilterBase.call(this, column_no, html_id, options)
 
             this.load_state = function (state_data) {
-                $('.after', '#' + this.html_id).val(state_data['after'])
-                $('.before', '#' + this.html_id).val(state_data['before'])
+                var after = django_datatables.qs('.after', django_datatables.qs('#' + this.html_id))
+                var before = django_datatables.qs('.before', django_datatables.qs('#' + this.html_id))
+                if (after) after.value = state_data['after']
+                if (before) before.value = state_data['before']
             }
 
             this.save_data = function () {
-                return {after: $('.after', '#' + this.html_id).val()}
-                return {before: $('.before', '#' + this.html_id).val()}
+                var after = django_datatables.qs('.after', django_datatables.qs('#' + this.html_id))
+                var before = django_datatables.qs('.before', django_datatables.qs('#' + this.html_id))
+                return {after: after ? after.value : '', before: before ? before.value : ''}
             }
 
             this.str_to_date = function (date_str) {
@@ -42,8 +45,10 @@
             }
 
             this.buildfilter = function (refresh) {
-                this.dateafter = this.str_to_date($('.after', '#' + this.html_id).val())
-                this.datebefore = this.str_to_date($('.before', '#' + this.html_id).val())
+                var after = django_datatables.qs('.after', django_datatables.qs('#' + this.html_id))
+                var before = django_datatables.qs('.before', django_datatables.qs('#' + this.html_id))
+                this.dateafter = this.str_to_date(after ? after.value : '')
+                this.datebefore = this.str_to_date(before ? before.value : '')
                 if (refresh){
                     this.pTable.table.api().draw()
                 }
@@ -66,7 +71,9 @@
             }
 
             this.html = function () {
-                $('input', '#' + this.html_id).change(this.this_fn('buildfilter', true))
+                django_datatables.qsa('input', django_datatables.qs('#' + this.html_id)).forEach(function (el) {
+                    el.addEventListener('change', this.this_fn('buildfilter', true))
+                }.bind(this))
                 this.restore_state()
                 this.buildfilter()
             }

@@ -15,12 +15,14 @@
 <script>
 
     function show_selection(){
-        if ($("#{{ html_id }} .select-panel").hasClass('d-none')){
+        var panels = django_datatables.qsa("#{{ html_id }} .select-panel");
+        var hidden = panels.length && django_datatables.hasClass(panels[0], 'd-none');
+        if (hidden){
             django_datatables.DataTables["{{ table.table_id }}"].table.api().column(0).visible(true)
         } else {
             django_datatables.DataTables["{{ table.table_id }}"].table.api().column(0).visible(false)
         }
-        $("#{{ html_id }} .select-panel").toggleClass('d-none')
+        panels.forEach(function (el) { django_datatables.toggleClass(el, 'd-none'); })
 
     }
 
@@ -66,8 +68,8 @@
     options = {'htmlcheckbox': "{% include_escape 'datatables/filter_rows/checkbox_filter.html' %}"};
     var new_filter = new django_datatables.SelectedFilter({{ column_no }}, '{{ html_id }}', options);
 
-    $("#{{ html_id }} .filter-header").click(function () {
-        $($(this).attr('data-target')).toggle(200);
+    django_datatables.on("#{{ html_id }} .filter-header", 'click', function () {
+        django_datatables.toggleCollapse(this.getAttribute('data-target'));
     });
 
     django_datatables.add_filter('{{ table.table_id }}', new_filter);

@@ -1,4 +1,5 @@
 from django_datatables.datatables import DatatableView, DatatableTable
+from django_datatables.helpers import table_only_layout
 
 
 def reorder(model, order_field, sort_data):
@@ -15,7 +16,7 @@ class OrderedDatatable(DatatableTable):
     def __init__(self, *args, order_field=None, **kwargs):
         self.order_field = order_field
         table_options = {
-            'dom': 't',
+            'layout': table_only_layout,
             'no_col_search': True,
             'no_footer': True,
             'pageLength': 400,

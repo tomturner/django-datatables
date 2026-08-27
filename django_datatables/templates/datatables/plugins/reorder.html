@@ -1,7 +1,7 @@
 <script>
     var plugin = {
         init: function () {
-            $('#{{ datatable.table_id }}').on('row-reordered.dt', function () {
+            django_datatables.DataTables.{{ datatable.table_id }}.table.api().on('row-reordered', function () {
                 var table_data = []
                 for (var i = 0; i < django_datatables.DataTables.{{ datatable.table_id }}.table.api().data().length; i++) {
                     table_data.push(django_datatables.DataTables.{{ datatable.table_id }}.table.api().row(i).data().slice(0, 2))

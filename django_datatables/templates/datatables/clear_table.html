@@ -7,10 +7,11 @@
     var plugin = {
         refresh: function (table) {
             var page_info = table.table.api().page.info()
+            var resetEl = django_datatables.qs('#{{ datatable.table_id }}-reset');
             if (page_info.recordsTotal !== page_info.recordsDisplay) {
-                $('#{{ datatable.table_id }}-reset').addClass('text-warning')
+                django_datatables.addClass(resetEl, 'text-warning')
             } else {
-                $('#{{ datatable.table_id }}-reset').removeClass('text-warning')
+                django_datatables.removeClass(resetEl, 'text-warning')
             }
         }
     }

@@ -18,8 +18,9 @@
 {% block javascript %}
 {% endblock %}
 <script>
-    $("#{{ html_id }} .filter-header").click(function () {
-        $($(this).attr('data-target')).toggle(200)
+    django_datatables.on("#{{ html_id }} .filter-header", 'click', function (e) {
+        if (e.target.closest('.all-check, .none-check, .all-clear')) return;
+        django_datatables.toggleCollapse('#{{ html_id }}-panel')
     })
 
     {% block remove_registration %}

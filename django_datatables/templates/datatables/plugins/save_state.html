@@ -13,23 +13,25 @@
         return JSON.stringify(django_datatables.DataTables[table_id].table.api().state());
     }
 
-    $('#{{ html_id }} select').change(function (e) {
-        var table_id = '{{ table.table_id }}';
-        var table = django_datatables.DataTables[table_id].table;
-        if ($(this).val() !== "") {
-            if (($(this).val() != table.api().state.loaded().state_id || table.api().state().state_id == null)) {
-                ajax_helpers.post_json({
-                    data: {
-                        button: 'datatable_load_state',
-                        state_id: $(this).val(),
-                        name: $(this).find(":selected").text(),
-                        table_id: table_id,
-                    }
-                });
+    django_datatables.qsa('#{{ html_id }} select').forEach(function (select) {
+        select.addEventListener('change', function (e) {
+            var table_id = '{{ table.table_id }}';
+            var table = django_datatables.DataTables[table_id].table;
+            if (this.value !== "") {
+                if ((this.value != table.api().state.loaded().state_id || table.api().state().state_id == null)) {
+                    ajax_helpers.post_json({
+                        data: {
+                            button: 'datatable_load_state',
+                            state_id: this.value,
+                            name: this.options[this.selectedIndex] ? this.options[this.selectedIndex].text : '',
+                            table_id: table_id,
+                        }
+                    });
+                }
+            } else {
+                filter_{{ html_id }}.set_buttons(true);
             }
-        } else {
-            filter_{{ html_id }}.set_buttons(true);
-        }
+        });
     });
 
     function SaveState(column_no, html_id, options) {
@@ -42,9 +44,10 @@
         };
 
         this.set_select = function(value){
-            var select = $('#' + html_id + ' select');
-            select.val(value);
-            select.trigger('change');
+            var select = django_datatables.qs('#' + html_id + ' select');
+            if (!select) return;
+            select.value = value == null ? '' : value;
+            select.dispatchEvent(new Event('change', {bubbles: true}));
         };
 
         this.refresh = function () {
@@ -55,13 +58,13 @@
         };
 
         this.set_buttons = function (save) {
-            var context = $('#' + html_id);
+            var context = django_datatables.qs('#' + html_id);
             if (save) {
-                $('.datatable_save_button', context).removeClass('d-none');
-                $('.datatable_edit_button', context).addClass('d-none');
+                django_datatables.qsa('.datatable_save_button', context).forEach(function (el) { django_datatables.removeClass(el, 'd-none'); });
+                django_datatables.qsa('.datatable_edit_button', context).forEach(function (el) { django_datatables.addClass(el, 'd-none'); });
             } else {
-                $('.datatable_save_button', context).addClass('d-none');
-                $('.datatable_edit_button', context).removeClass('d-none');
+                django_datatables.qsa('.datatable_save_button', context).forEach(function (el) { django_datatables.addClass(el, 'd-none'); });
+                django_datatables.qsa('.datatable_edit_button', context).forEach(function (el) { django_datatables.removeClass(el, 'd-none'); });
             }
         };
 
@@ -84,7 +87,8 @@
 
         this.edit_save_state = function () {
             var url = '{% url 'datatables:save_state' '999999' %}';
-            django_modal.show_modal(url.replace('999999', $('#' + html_id + ' select').val()));
+            var select = django_datatables.qs('#' + html_id + ' select');
+            django_modal.show_modal(url.replace('999999', select ? select.value : ''));
         };
     }
 
@@ -93,5 +97,3 @@
     django_datatables.add_filter('{{ table.table_id }}', filter_{{ html_id }});
 
 </script>
-
-

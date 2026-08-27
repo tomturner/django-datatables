@@ -18,19 +18,19 @@
             this.storage_key = 'tag_filter'
             django_datatables.FilterBase.call(this, column_no, html_id, options)
             this.load_state = function (state_data) {
-                $('.tag-filter', '#' + this.html_id).each(function () {
-                    saved_class = state_data[$(this).attr('data-value')]
+                django_datatables.qsa('.tag-filter', django_datatables.qs('#' + this.html_id)).forEach(function (el) {
+                    saved_class = state_data[el.getAttribute('data-value')]
                     if (saved_class != 'option-1') {
-                        $(this).removeClass('option-1')
-                        $(this).addClass(saved_class)
+                        django_datatables.removeClass(el, 'option-1')
+                        django_datatables.addClass(el, saved_class)
                     }
                 })
             }
 
             this.save_data = function (data) {
                 tag_filter = {}
-                $('.tag-filter', '#' + this.html_id).each(function () {
-                    tag_filter[$(this).attr('data-value')] = this.className.match(/option-\d+/)[0];
+                django_datatables.qsa('.tag-filter', django_datatables.qs('#' + this.html_id)).forEach(function (el) {
+                    tag_filter[el.getAttribute('data-value')] = el.className.match(/option-\d+/)[0];
                 })
                 return tag_filter
             }
@@ -42,14 +42,14 @@
                     'include': [],
                     'exclude': [],
                 }
-                multi_checkboxes = $(".tag-filter", '#' + this.html_id)
+                multi_checkboxes = django_datatables.qsa(".tag-filter", django_datatables.qs('#' + this.html_id))
                 for (m = 0; m < multi_checkboxes.length; m++) {
-                    id = parseInt($(multi_checkboxes[m]).attr("data-value"))
-                    if ($(multi_checkboxes[m]).hasClass('option-3')) {
+                    id = parseInt(multi_checkboxes[m].getAttribute("data-value"))
+                    if (django_datatables.hasClass(multi_checkboxes[m], 'option-3')) {
                         this.filter_data.required.push(id)
-                    } else if ($(multi_checkboxes[m]).hasClass('option-2')) {
+                    } else if (django_datatables.hasClass(multi_checkboxes[m], 'option-2')) {
                         this.filter_data.include.push(id)
-                    } else if ($(multi_checkboxes[m]).hasClass('option-4')) {
+                    } else if (django_datatables.hasClass(multi_checkboxes[m], 'option-4')) {
                         this.filter_data.exclude.push(id)
                     }
                 }
@@ -63,11 +63,12 @@
 
             this.refresh = function () {
                 this_filter = this
-                $(".badge", '#' + this.html_id).each(function () {
-                    key = $(this).attr("data-value")
-                    this_filter.set_badge(this, key)
+                django_datatables.qsa(".badge", django_datatables.qs('#' + this.html_id)).forEach(function (el) {
+                    key = el.getAttribute("data-value")
+                    this_filter.set_badge(el, key)
                     if (this_filter.filter_calcs.calcs[key] == undefined){
-                        $(this).closest('.tag-container').remove()
+                        var container = django_datatables.closest(el, '.tag-container')
+                        if (container) container.remove()
                     }
                 })
             }
@@ -141,27 +142,38 @@
                     html += rep_options(html_source, textoptions)
                 }
                 if (insection) html += endsection;
-                var context = $('#' + this.html_id)
-                $('.filter-content', context).html(html)
-                $(".all-clear", context).click(this.this_fn('clear'))
-                $(".tag-filter", context).click(this.this_fn('change_multi_input'))
+                var context = django_datatables.qs('#' + this.html_id)
+                var filterContent = django_datatables.qs('.filter-content', context)
+                if (filterContent) filterContent.innerHTML = html
+                django_datatables.qsa(".all-clear", context).forEach(function (el) {
+                    el.addEventListener('click', this.this_fn('clear'))
+                }.bind(this))
+                django_datatables.qsa(".tag-filter", context).forEach(function (el) {
+                    el.addEventListener('click', this.this_fn('change_multi_input'))
+                }.bind(this))
+                django_datatables.qsa('.tag-container', context).forEach(function (el) {
+                    el.addEventListener('click', function () {
+                        django_datatables.toggleCollapse(el.getAttribute('data-target'));
+                    });
+                })
                 this.restore_state()
                 this.buildfilter(true)
             }
 
             this.clear = function () {
-                $(".tag-filter", '#' + this.html_id).each(function () {
-                    $(this).removeClass("option-2 option-3 option-4");
-                    $(this).addClass("option-1");
-                }).promise().done(this.this_fn('buildfilter', true));
+                django_datatables.qsa(".tag-filter", django_datatables.qs('#' + this.html_id)).forEach(function (el) {
+                    django_datatables.removeClass(el, "option-2 option-3 option-4");
+                    django_datatables.addClass(el, "option-1");
+                });
+                this.buildfilter(true);
             }
 
             this.change_multi_input = function (dummy, checkbox) {
                 options = ['option-1', 'option-2', 'option-3', 'option-4']
                 option_class = checkbox.className.match(/option-\d+/)[0];
-                $(checkbox).removeClass(option_class);
+                django_datatables.removeClass(checkbox, option_class);
                 next_option = options[(options.indexOf(option_class) + 1) % 4]
-                $(checkbox).addClass(next_option);
+                django_datatables.addClass(checkbox, next_option);
                 this.buildfilter(true)
             }
         }

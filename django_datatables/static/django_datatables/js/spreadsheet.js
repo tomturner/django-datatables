@@ -47,7 +47,9 @@ if (typeof spreadsheets == 'undefined') {
                     cell.data = {data: ''};
                 }
                 cell.innerHTML = cell.data['data'];
-                $(cell).addClass(cell.data['class']);
+                if (cell.data['class']) {
+                    cell.classList.add.apply(cell.classList, String(cell.data['class']).split(/\s+/).filter(Boolean));
+                }
                 return cell;
             },
 
@@ -58,8 +60,7 @@ if (typeof spreadsheets == 'undefined') {
             setValue: function (cell, value) {
                 if (typeof (value) == 'object') {
                     cell.data = value;
-                    $(cell).removeClass();
-                    $(cell).addClass(value.class);
+                    cell.className = value.class || '';
                 } else if (value.slice(-1) === '}' && value.slice(0, 1) == '{') {
                     cell.data = JSON.parse(value);
                 } else {
@@ -70,8 +71,8 @@ if (typeof spreadsheets == 'undefined') {
         };
 
         function get_sheet_data(){
-            var modal_div = django_modal.modal_div();
-            var sheets = $('.sheet-div', modal_div);
+            var modal_div = django_datatables.elementOf(django_modal.modal_div());
+            var sheets = modal_div ? modal_div.querySelectorAll('.sheet-div') : [];
             var sheet_data = {};
             for (var i=0; i<sheets.length; i++){
                 sheet_data[sheets[i].id] = JSON.stringify(sheets[i].jspreadsheet.getData())

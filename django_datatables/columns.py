@@ -16,7 +16,7 @@ VT = TypeVar('VT')
 EDIT_SEND = 'django_datatables.row_send(this)'
 MAKE_EDIT = 'django_datatables.make_edit(this)'
 PENCIL = '<i class="cell-edit"></i>'
-EDIT_CELL_HTML = f'<div class="cell-div" tabindex="0" onfocus="{MAKE_EDIT}" onclick="$(this).focus()">%1%{PENCIL}</div>'
+EDIT_CELL_HTML = f'<div class="cell-div" tabindex="0" onfocus="{MAKE_EDIT}" onclick="this.focus()">%1%{PENCIL}</div>'
 
 
 class ColumnNameError(Exception):
@@ -117,7 +117,7 @@ class ColumnBase:
 
     def dropdown_edit(self, choices):
         options = self.table.edit_options.get(self.column_name, {})
-        attrs = {} if options.get('select2') else {'onchange': '$(this).blur()', 'onfocusout': f'{EDIT_SEND}'}
+        attrs = {} if options.get('select2') else {'onchange': 'this.blur()', 'onfocusout': f'{EDIT_SEND}'}
         return {'render': [render_replace(column=self.column_name + ':1', html=EDIT_CELL_HTML)],
                 'field_array': True,
                 'input_html': Select(choices=choices).render('', '', attrs=attrs),

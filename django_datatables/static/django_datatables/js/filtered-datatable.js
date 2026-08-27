@@ -2,6 +2,186 @@ if (typeof django_datatables === 'undefined') {
     var django_datatables = function () {
         var setup = {};
         var DataTables = {};
+        var init_callbacks = {};
+
+        function qs(sel, ctx) {
+            if (!sel) return null;
+            if (typeof sel !== 'string') return sel;
+            return (ctx || document).querySelector(sel);
+        }
+
+        function qsa(sel, ctx) {
+            if (!sel) return [];
+            if (typeof sel !== 'string') {
+                if (sel.length !== undefined && !sel.nodeType) {
+                    return Array.prototype.slice.call(sel);
+                }
+                return sel ? [sel] : [];
+            }
+            return Array.prototype.slice.call((ctx || document).querySelectorAll(sel));
+        }
+
+        function closest(el, sel) {
+            return el && el.closest ? el.closest(sel) : null;
+        }
+
+        function on(el, ev, fn, selector) {
+            if (typeof el === 'string') el = qs(el);
+            if (!el) return;
+            if (selector) {
+                el.addEventListener(ev, function (e) {
+                    var node = e.target && e.target.nodeType === 1 ? e.target : e.target.parentElement;
+                    var target = node && node.closest ? node.closest(selector) : null;
+                    if (target && el.contains(target)) {
+                        fn.call(target, e);
+                    }
+                });
+            } else {
+                el.addEventListener(ev, fn);
+            }
+        }
+
+        function addClass(el, cls) {
+            if (!el || !cls) return;
+            String(cls).split(/\s+/).forEach(function (c) {
+                if (c) el.classList.add(c);
+            });
+        }
+
+        function removeClass(el, cls) {
+            if (!el || !cls) return;
+            String(cls).split(/\s+/).forEach(function (c) {
+                if (c) el.classList.remove(c);
+            });
+        }
+
+        function toggleClass(el, cls) {
+            if (!el || !cls) return;
+            String(cls).split(/\s+/).forEach(function (c) {
+                if (c) el.classList.toggle(c);
+            });
+        }
+
+        function hasClass(el, cls) {
+            return !!(el && cls && el.classList.contains(cls));
+        }
+
+        function ready(fn) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fn);
+            } else {
+                fn();
+            }
+        }
+
+        function serializeForm(form) {
+            if (!form) return '';
+            return new URLSearchParams(new FormData(form)).toString();
+        }
+
+        function wrapApi(dt) {
+            if (dt && typeof dt.api !== 'function') {
+                dt.api = function () {
+                    return dt;
+                };
+            }
+            return dt;
+        }
+
+        function layoutFromDom(dom) {
+            var letters = String(dom || '').replace(/[^a-z]/gi, '');
+            var layout = {
+                topStart: null,
+                topEnd: null,
+                bottomStart: null,
+                bottomEnd: null
+            };
+            if (letters.indexOf('l') !== -1) layout.topStart = 'pageLength';
+            if (letters.indexOf('f') !== -1) layout.topEnd = 'search';
+            if (letters.indexOf('i') !== -1) layout.bottomStart = 'info';
+            if (letters.indexOf('p') !== -1) layout.bottomEnd = 'paging';
+            return layout;
+        }
+
+        function elementOf(obj) {
+            if (!obj) return null;
+            if (obj.nodeType) return obj;
+            if (obj.get && typeof obj.get === 'function') {
+                var fromGet = obj.get(0);
+                if (fromGet && fromGet.nodeType) return fromGet;
+            }
+            if (obj[0] && obj[0].nodeType) return obj[0];
+            return obj;
+        }
+
+        function selectedOptionText(select) {
+            if (!select || select.selectedIndex < 0) return '';
+            var option = select.options[select.selectedIndex];
+            return option ? option.text : '';
+        }
+
+        function toggleCollapse(target, show) {
+            if (typeof target === 'string') target = qs(target);
+            if (!target) return;
+            var showing;
+            if (target.classList.contains('collapse')) {
+                if (typeof show === 'boolean') {
+                    target.classList.toggle('show', show);
+                    showing = show;
+                } else {
+                    showing = target.classList.toggle('show');
+                }
+            } else {
+                if (typeof show === 'boolean') {
+                    target.style.display = show ? '' : 'none';
+                    showing = show;
+                } else {
+                    showing = target.style.display === 'none';
+                    target.style.display = showing ? '' : 'none';
+                }
+            }
+            if (target.id) {
+                qsa('[data-target="#' + target.id + '"], [href="#' + target.id + '"]').forEach(function (el) {
+                    el.classList.toggle('collapsed', !showing);
+                });
+            }
+        }
+
+        function sortable(container) {
+            if (typeof container === 'string') container = qs(container);
+            if (!container) return;
+            var dragging = null;
+            Array.prototype.forEach.call(container.children, function (child) {
+                child.setAttribute('draggable', 'true');
+                child.addEventListener('dragstart', function (e) {
+                    dragging = child;
+                    child.classList.add('dt-sortable-dragging');
+                    if (e.dataTransfer) {
+                        e.dataTransfer.effectAllowed = 'move';
+                    }
+                });
+                child.addEventListener('dragend', function () {
+                    child.classList.remove('dt-sortable-dragging');
+                    dragging = null;
+                });
+                child.addEventListener('dragover', function (e) {
+                    e.preventDefault();
+                    if (!dragging || dragging === child) return;
+                    var rect = child.getBoundingClientRect();
+                    var after = (e.clientY - rect.top) > (rect.height / 2);
+                    container.insertBefore(dragging, after ? child.nextSibling : child);
+                });
+            });
+        }
+
+        function on_table_init(table_id, callback) {
+            if (DataTables[table_id] && DataTables[table_id].table) {
+                callback(DataTables[table_id]);
+            } else {
+                if (!init_callbacks[table_id]) init_callbacks[table_id] = [];
+                init_callbacks[table_id].push(callback);
+            }
+        }
 
         function deselect(table_id, items){
             django_datatables.DataTables[table_id].selected = django_datatables.DataTables[table_id].selected.filter(function(v){
@@ -18,9 +198,10 @@ if (typeof django_datatables === 'undefined') {
         }
 
         function select_item(button) {
-            var table_id = $(button).closest('table').attr('id');
-            var id = parseInt($(button).prop('name'));
-            if ($(button).prop('checked')){
+            var tableEl = closest(button, 'table');
+            var table_id = tableEl ? tableEl.id : undefined;
+            var id = parseInt(button.name);
+            if (button.checked){
                 select(table_id, [id])
             } else {
                 deselect(table_id, [id])
@@ -30,80 +211,82 @@ if (typeof django_datatables === 'undefined') {
         }
 
         function column_select(button) {
-            var table_id = $(button).closest('table').attr('id');
+            var tableEl = closest(button, 'table');
+            var table_id = tableEl ? tableEl.id : undefined;
             if(table_id === undefined) {
-                var table = $(button).closest('table').closest('.dataTables_wrapper').find('.dataTables_scrollBody table.display');
-                table_id = table.attr('id');
+                var wrapper = closest(button, '.dataTables_wrapper, .dt-container');
+                var table = wrapper && wrapper.querySelector('.dataTables_scrollBody table.display, .dt-scroll-body table');
+                table_id = table ? table.id : undefined;
             }
 
-            var set_checked = $(button).attr('data-command') !== 'clear';
+            var set_checked = button.getAttribute('data-command') !== 'clear';
             if (set_checked){
                 select(table_id, django_datatables.DataTables[table_id].table.api().column(0, {"filter": "applied"}).data())
             } else {
                 deselect(table_id, django_datatables.DataTables[table_id].table.api().column(0, {"filter": "applied"}).data())
             }
-            django_datatables.DataTables[table_id].table.api().column(0, {"filter": "applied"}).nodes().to$().each(function () {
-                $("input", this).prop('checked', set_checked);
+            django_datatables.DataTables[table_id].table.api().column(0, {"filter": "applied"}).nodes().each(function (node) {
+                var input = node.querySelector('input');
+                if (input) input.checked = set_checked;
             });
             django_datatables.DataTables[table_id].proc_filters();
             django_datatables.DataTables[table_id].exec_filter('refresh')
         }
 
         function b_r(button) {
-            var command = $(button).attr('data-command');
-            var row_id = $(button).closest('tr').attr('id');
-            var table_id = $(button).closest('table').attr('id');
-            if (command === undefined){
+            var command = button.getAttribute('data-command');
+            var row = closest(button, 'tr');
+            var tableEl = closest(button, 'table');
+            var row_id = row ? row.id : undefined;
+            var table_id = tableEl ? tableEl.id : undefined;
+            if (command === undefined || command === null){
                 command = 'column'
             }
-            var column = DataTables[table_id].table.api().cell($(button).closest('td')).index().column;
+            var column = DataTables[table_id].table.api().cell(closest(button, 'td')).index().column;
             DataTables[table_id].send_row(command, row_id, column);
         }
 
         function make_edit(span) {
-            var table_id = $(span).closest('table').attr('id');
+            var tableEl = closest(span, 'table');
+            var table_id = tableEl ? tableEl.id : undefined;
             var datatable = django_datatables.DataTables[table_id]
-            var cell = $(span).closest('td');
-            var cell_index = datatable.table.api().cell($(cell)).index();
+            var cell = closest(span, 'td');
+            var cell_index = datatable.table.api().cell(cell).index();
             var options = datatable.initsetup.colOptions[cell_index.column].edit_options
-            $(cell).html(datatable.initsetup.colOptions[cell_index.column].input_html)
-            var inp = $(cell).children()[0]
+            cell.innerHTML = datatable.initsetup.colOptions[cell_index.column].input_html
+            var inp = cell.children[0]
             if (inp.nodeName == 'SELECT'){
-                $(inp).val(datatable.table.api().row(cell_index.row).data()[cell_index.column][0])
+                inp.value = datatable.table.api().row(cell_index.row).data()[cell_index.column][0]
                 if (options !== null && options.select2){
-                    $(inp).select2(
-                            {minimumResultsForSearch: 10}
-                    );
-                    $(inp).on('select2:close', function (){
+                    inp.addEventListener('change', function (){
                         django_datatables.row_send(inp)
                     })
-                    $(inp).select2('open');
                 }
             } else{
-                $(inp).val(datatable.table.api().row(cell_index.row).data()[cell_index.column])
+                inp.value = datatable.table.api().row(cell_index.row).data()[cell_index.column]
             }
-            $(inp).focus();
+            inp.focus();
         }
 
         function row_send(button) {
-            var command = $(button).attr('data-command');
-            var row_id = $(button).closest('tr').attr('id');
-            var table_id = $(button).closest('table').attr('id');
+            var tableEl = closest(button, 'table');
+            var row_id = closest(button, 'tr') ? closest(button, 'tr').id : undefined;
+            var table_id = tableEl ? tableEl.id : undefined;
             var datatable = django_datatables.DataTables[table_id];
             var row_data = datatable.table.api().row('#' + row_id).data();
             var changed = [];
-            var row = $('#' + row_id)
-            $('input, select', row).each(function () {
-                var cell_index = datatable.table.api().cell($(this).closest('td')).index();
-                if (this.nodeName=='SELECT'){
-                    if (row_data[cell_index.column][0] != $(this).val()) {
+            var row = qs('#' + row_id)
+            qsa('input, select', row).forEach(function (el) {
+                var cell_index = datatable.table.api().cell(closest(el, 'td')).index();
+                if (el.nodeName=='SELECT'){
+                    if (row_data[cell_index.column][0] != el.value) {
                         changed.push(cell_index.column);
-                        row_data[cell_index.column] = [$(this).val(), $("option:selected", $(this)).text()];
+                        row_data[cell_index.column] = [el.value, selectedOptionText(el)];
                     }
-                } else if (this.nodeName=='INPUT'){
-                    if (row_data[cell_index.column] != $(this).val()) {
+                } else if (el.nodeName=='INPUT'){
+                    if (row_data[cell_index.column] != el.value) {
                         changed.push(cell_index.column);
-                        row_data[cell_index.column] = $(this).val();
+                        row_data[cell_index.column] = el.value;
                     }
                 }
             });
@@ -152,30 +335,27 @@ if (typeof django_datatables === 'undefined') {
         };
 
         ajax_helpers.command_functions.reload_table = function(command){
-            DataTables[command.table_id].table.api().ajax.reload(null, false);
-            $('#' + command.table_id).off('xhr.dt')
-            $('#' + command.table_id).on('xhr.dt', function (e, settings, json, xhr) {
-                if (json.ajax_commands != undefined){
-                    ajax_helpers.process_commands(json.ajax_commands)
-                }
-                DataTables[command.table_id].filters.forEach(function (filter) {
+            var pTable = DataTables[command.table_id];
+            pTable.bind_xhr(function (json) {
+                pTable.filters.forEach(function (filter) {
                     if (filter.filter_calcs != undefined) {
                         filter.filter_calcs.calcs = {};
                         filter.filter_calcs.count = 0;
                         filter.filter_calcs.sorted_keys = null;
                     }
                 });
-                DataTables[command.table_id].table.api().rows().data().each(function (row) {
-                })
-                for (var r = 0; r < json.data.length; r++) {
-                    DataTables[command.table_id].filters.forEach(function (filter) {
-                        if (filter.filter_calcs != undefined) {
-                            filter.filter_calcs.init_calcs(json.data[r]);
-                        }
-                    });
+                if (json && json.data) {
+                    for (var r = 0; r < json.data.length; r++) {
+                        pTable.filters.forEach(function (filter) {
+                            if (filter.filter_calcs != undefined) {
+                                filter.filter_calcs.init_calcs(json.data[r]);
+                            }
+                        });
+                    }
                 }
-                DataTables[command.table_id].exec_filter('html')
-            })
+                pTable.exec_filter('html')
+            });
+            pTable.table.api().ajax.reload(null, false);
         }
 
         ajax_helpers.command_functions.restore_datatable = function (command) {
@@ -193,15 +373,18 @@ if (typeof django_datatables === 'undefined') {
         }
 
         var columnsearch = function (settings, data, dataIndex, row_data) {
-            if (settings.sTableId in DataTables) {
-                for (var f = 0; f < DataTables[settings.sTableId].filters.length; f++) {
-                    if (!DataTables[settings.sTableId].filters[f].filter(row_data)) return false
+            var tableId = settings.tableId || settings.sTableId;
+            if (tableId in DataTables) {
+                for (var f = 0; f < DataTables[tableId].filters.length; f++) {
+                    if (!DataTables[tableId].filters[f].filter(row_data)) return false
                 }
                 return true
             }
             return true
         }
-        $.fn.dataTable.ext.search.push(columnsearch)
+        if (window.DataTable && DataTable.ext && DataTable.ext.search) {
+            DataTable.ext.search.push(columnsearch)
+        }
 
         function init_setup(table_id) {
             if (typeof (setup[table_id]) === 'undefined')
@@ -369,27 +552,27 @@ if (typeof django_datatables === 'undefined') {
         }
 
         FilterBase.prototype.set_status_class = function (status) {
-            var element = $("#" + this.html_id)
+            var element = qs("#" + this.html_id)
             switch (status) {
                 case 'all':
-                    element.removeClass('filter-none filter-active')
-                    element.addClass('filter-all')
+                    removeClass(element, 'filter-none filter-active')
+                    addClass(element, 'filter-all')
                     break;
                 case 'none':
-                    element.removeClass('filter-active filter-all')
-                    element.addClass('filter-none')
+                    removeClass(element, 'filter-active filter-all')
+                    addClass(element, 'filter-none')
                     break;
                 default:
-                    element.removeClass('filter-none filter-all')
-                    element.addClass('filter-active')
+                    removeClass(element, 'filter-none filter-all')
+                    addClass(element, 'filter-active')
             }
         }
 
         FilterBase.prototype.set_badge = function (badge, key) {
             var colours = this.filter_calcs.badge_colour(key)
-            $(badge).addClass(colours[0])
-            $(badge).removeClass(colours[1])
-            $(badge).html(this.filter_calcs.badge_string(key))
+            addClass(badge, colours[0])
+            removeClass(badge, colours[1])
+            badge.innerHTML = this.filter_calcs.badge_string(key)
         }
 
 
@@ -399,15 +582,15 @@ if (typeof django_datatables === 'undefined') {
             django_datatables.FilterBase.call(this, column_no, html_id, options)
 
             this.load_state = function (state_data) {
-                $('.filtercheck', '#' + this.html_id).each(function () {
-                    $(this).prop('checked', state_data[$(this).attr('data-value')])
+                qsa('.filtercheck', qs('#' + this.html_id)).forEach(function (el) {
+                    el.checked = !!state_data[el.getAttribute('data-value')]
                 })
             }
 
             this.save_data = function () {
                 let pivot_data = {}
-                $(".filtercheck", '#' + this.html_id).each(function () {
-                    pivot_data[$(this).attr('data-value')] = $(this).prop('checked')
+                qsa(".filtercheck", qs('#' + this.html_id)).forEach(function (el) {
+                    pivot_data[el.getAttribute('data-value')] = el.checked
                 })
                 return pivot_data
             }
@@ -425,16 +608,16 @@ if (typeof django_datatables === 'undefined') {
 
             this.refresh = function () {
                 var this_filter = this
-                $(".badge", '#' + this.html_id).each(function () {
-                    this_filter.set_badge(this, decodeURI($(this).attr("data-value")))
+                qsa(".badge", qs('#' + this.html_id)).forEach(function (el) {
+                    this_filter.set_badge(el, decodeURI(el.getAttribute("data-value")))
                 })
             }
 
             this.buildfilter = function (refresh) {
                 this.filter_data = [];
-                var checkboxes = $(".filtercheck:checked", '#' + this.html_id)
+                var checkboxes = qsa(".filtercheck:checked", qs('#' + this.html_id))
                 for (var c = 0; c < checkboxes.length; c++) {
-                    this.filter_data.push(decodeURI($(checkboxes[c]).attr("data-value")))
+                    this.filter_data.push(decodeURI(checkboxes[c].getAttribute("data-value")))
                 }
                 if (this.filter_data.length === Object.keys(this.filter_calcs.calcs).length) {
                     status = 'all'
@@ -454,19 +637,27 @@ if (typeof django_datatables === 'undefined') {
                 for (var k of this.filter_calcs.sort_keys()) {
                     htmldata += this.options.htmlcheckbox.replace(/%1/g, k).replace(/%6/g, encodeURI(k))
                 }
-                var context = $('#' + this.html_id)
-                $('.filter-content', context).html(htmldata)
-                $(".filtercheck", context).change(this.this_fn('buildfilter', true))
-                $(".all-check", context).click(this.this_fn('checkall', true))
-                $(".none-check", context).click(this.this_fn('checkall', false))
+                var context = qs('#' + this.html_id)
+                var filterContent = qs('.filter-content', context)
+                if (filterContent) filterContent.innerHTML = htmldata
+                qsa(".filtercheck", context).forEach(function (el) {
+                    el.addEventListener('change', this.this_fn('buildfilter', true))
+                }.bind(this))
+                qsa(".all-check", context).forEach(function (el) {
+                    el.addEventListener('click', this.this_fn('checkall', true))
+                }.bind(this))
+                qsa(".none-check", context).forEach(function (el) {
+                    el.addEventListener('click', this.this_fn('checkall', false))
+                }.bind(this))
                 this.restore_state()
                 this.buildfilter(false)
             }
 
             this.checkall = function (checked) {
-                $("#" + this.html_id + " .filtercheck").each(function () {
-                    $(this).prop('checked', checked)
-                }).promise().done(this.this_fn('buildfilter', true));
+                qsa("#" + this.html_id + " .filtercheck").forEach(function (el) {
+                    el.checked = checked
+                })
+                this.buildfilter(true)
             }
 
             this.clear = function () {
@@ -765,10 +956,11 @@ if (typeof django_datatables === 'undefined') {
                 }
             }
 
-            this.postInit = function () {
-                this.table = $('#' + html_id).dataTable()
+            this.postInit = function (settings) {
+                this.dt = wrapApi(settings ? new DataTable.Api(settings) : (this.dt || new DataTable.Api('#' + html_id)))
+                this.table = this.dt
 
-                this.table.api().on('stateSaveParams.dt', function (e, settings, data) {
+                this.table.api().on('stateSaveParams', function (e, settings, data) {
                     this.exec_filter('save_state', data)
                     for (var c=0;c < data.columns.length;c++){
                         data.columns[c].visible = this.initsetup.colOptions[c].hidden != true;
@@ -795,19 +987,35 @@ if (typeof django_datatables === 'undefined') {
                     this.proc_filters(this)
                     this.exec_filter('refresh')
                     this.exec_plugins('refresh', this)
-                    $('form input', this.table).keydown(function (e) {
-                        if (e.keyCode === 38) {
-                            $(e.target).closest('tr').prev().find('input').focus();
-                            e.preventDefault();
-                        }
-                        if (e.keyCode === 13 | e.keyCode === 40) {
-                            $(e.target).closest('tr').next().find('input').focus();
-                            e.preventDefault();
-                        }
+                    var tableNode = this.table.api().table().node();
+                    qsa('form input', tableNode).forEach(function (input) {
+                        if (input.dataset.dtNavBound) return;
+                        input.dataset.dtNavBound = '1';
+                        input.addEventListener('keydown', function (e) {
+                            if (e.keyCode === 38) {
+                                var prev = closest(e.target, 'tr');
+                                prev = prev && prev.previousElementSibling;
+                                var prevInput = prev && prev.querySelector('input');
+                                if (prevInput) prevInput.focus();
+                                e.preventDefault();
+                            }
+                            if (e.keyCode === 13 | e.keyCode === 40) {
+                                var next = closest(e.target, 'tr');
+                                next = next && next.nextElementSibling;
+                                var nextInput = next && next.querySelector('input');
+                                if (nextInput) nextInput.focus();
+                                e.preventDefault();
+                            }
+                        });
                     });
                 }.bind(this));
                 this.exec_filter('reset')
                 this.table.api().draw()
+                var queued = init_callbacks[html_id] || [];
+                init_callbacks[html_id] = [];
+                queued.forEach(function (callback) {
+                    callback(this)
+                }.bind(this))
             }.bind(this)
 
 
@@ -819,7 +1027,12 @@ if (typeof django_datatables === 'undefined') {
                 orderClasses: false,
                 stateSave: true,
                 deferRender: true,
-                dom: 'rtip',
+                layout: {
+                    topStart: null,
+                    topEnd: null,
+                    bottomStart: 'info',
+                    bottomEnd: 'paging'
+                },
                 initComplete: this.postInit,
             }
             if (tablesetup.tableOptions.data === undefined) {
@@ -828,7 +1041,7 @@ if (typeof django_datatables === 'undefined') {
                 if (tablesetup.tableOptions.ajax_url !== undefined){
                     url = tablesetup.tableOptions.ajax_url
                 } else {
-                    url = window.location.search
+                    url = window.location.pathname + window.location.search
                 }
                 dataTable_setup.ajax = {
                     'url': url,
@@ -847,6 +1060,24 @@ if (typeof django_datatables === 'undefined') {
             if (django_datatables.setup[html_id].datatable_setup != undefined){
                 Object.assign(dataTable_setup, django_datatables.setup[html_id].datatable_setup)
             }
+            if (dataTable_setup.dom) {
+                dataTable_setup.layout = layoutFromDom(dataTable_setup.dom);
+                delete dataTable_setup.dom;
+            }
+            if (dataTable_setup.pageLength != null) {
+                var parsedLength = parseInt(dataTable_setup.pageLength, 10);
+                if (!isNaN(parsedLength)) dataTable_setup.pageLength = parsedLength;
+            }
+            var prevStateLoad = dataTable_setup.stateLoadParams;
+            dataTable_setup.stateLoadParams = function (settings, data) {
+                if (data && data.length != null) {
+                    var savedLength = parseInt(data.length, 10);
+                    if (!isNaN(savedLength)) data.length = savedLength;
+                }
+                if (typeof prevStateLoad === 'function') {
+                    return prevStateLoad(settings, data);
+                }
+            };
             if (typeof (tablesetup.tableOptions.rowGroup) != 'undefined') {
                 dataTable_setup['rowGroup'] =
                     {
@@ -872,34 +1103,47 @@ if (typeof django_datatables === 'undefined') {
                                     }
                                 }
                             }
-                            return $('<tr>' + sums_row + '</tr>')
+                            var tr = document.createElement('tr')
+                            tr.innerHTML = sums_row
+                            return tr
                         },
                         startClassName: 'table-info font-weight-bold',
                         endClassName: 'font-weight-bold white text-right'
                     }
             }
 
-            $('#' + this.table_id).dataTable(dataTable_setup);
-            $('#' + this.table_id).on('xhr.dt', function (e, settings, json, xhr) {
-                if (json.ajax_commands != undefined){
-                    ajax_helpers.process_commands(json.ajax_commands)
-                }
-            })
+            this.dt = wrapApi(new DataTable('#' + this.table_id, dataTable_setup));
+            this.table = this.dt;
+            this.bind_xhr();
             if (this.initsetup.tableOptions.row_href) {
-                $('#' + html_id + ' tbody').on('click', 'tr', function (event) {
-                    // Check if the clicked element is a checkbox or if the checkbox is within the clicked td
-                    if ($(event.target).is('input[type="checkbox"]') || $(event.target).closest('td').find('input[type="checkbox"]').length > 0) {
-                        event.stopPropagation(); // Stop the event from bubbling up
-                        return; // Exit the function to prevent navigation
+                on(qs('#' + html_id), 'click', function (event) {
+                    if (event.target.matches('input[type="checkbox"]') || closest(event.target, 'td') && closest(event.target, 'td').querySelector('input[type="checkbox"]')) {
+                        event.stopPropagation();
+                        return;
                     }
 
                     var p_table = django_datatables.DataTables[html_id];
-                    var row_id = $(this).attr('id');
+                    var row_id = this.id;
                     var row_data = p_table.table.api().row('#' + row_id).data();
                     var href_render = new django_datatables.column_render(0, p_table.initsetup.tableOptions.row_href, p_table);
                     window.location.href = href_render('', null, row_data);
-                });
+                }, 'tbody tr');
             }
+        }
+
+        PythonTable.prototype.bind_xhr = function (extra) {
+            var self = this;
+            this._xhrExtra = extra;
+            if (this._xhrBound) return;
+            this._xhrBound = true;
+            this.table.api().on('xhr', function (e, settings, json) {
+                if (json && json.ajax_commands != undefined){
+                    ajax_helpers.process_commands(json.ajax_commands)
+                }
+                if (self._xhrExtra) {
+                    self._xhrExtra(json)
+                }
+            })
         }
 
         PythonTable.prototype.exec_filter = function (function_name, data) {
@@ -968,7 +1212,8 @@ if (typeof django_datatables === 'undefined') {
         PythonTable.prototype.send_row = function (command, row_id, column) {
             var row = this.table.api().row('#' + row_id)
             var row_data = row.data()
-            var row_inputs = $('form', row.node()).serialize()
+            var form = row.node() && row.node().querySelector('form')
+            var row_inputs = serializeForm(form)
             var data = {
                 'row': command, 'row_data': JSON.stringify(row_data), 'row_no': row_id, 'table_id': this.table_id,
                 'column': column, 'inputs': row_inputs
@@ -1010,6 +1255,19 @@ if (typeof django_datatables === 'undefined') {
             row_send,
             column_select,
             select_item,
+            qs,
+            qsa,
+            on,
+            closest,
+            addClass,
+            removeClass,
+            toggleClass,
+            hasClass,
+            ready,
+            sortable,
+            on_table_init,
+            toggleCollapse,
+            elementOf,
         }
     }()
 }
@@ -1024,7 +1282,9 @@ function rep_options(html, option_dict) {
 }
 
 
-$(document).ready(function () {
-    $.fn.dataTable.moment("DD/MM/YYYY");
-    $.fn.dataTable.moment("DD/MM/YYYY HH:mm");
+django_datatables.ready(function () {
+    if (window.DataTable && typeof DataTable.datetime === 'function') {
+        DataTable.datetime("DD/MM/YYYY");
+        DataTable.datetime("DD/MM/YYYY HH:mm");
+    }
 });

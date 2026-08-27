@@ -54,10 +54,10 @@
             }
 
             this.refresh = function () {
-                $('#total_sum').html(this.filter_calcs.calcs.org_sum.toString())
-                $('#filtered_sum').html(this.filter_calcs.calcs.filtered_sum.toString())
-                $('#filtered_mean').html(this.filter_calcs.calcs.mean.toFixed(1))
-                $('#filtered_sd').html(Math.sqrt(this.filter_calcs.calcs.M2 / (this.filter_calcs.calcs.count - 1)).toFixed(1))
+                django_datatables.qs('#total_sum').innerHTML = this.filter_calcs.calcs.org_sum.toString()
+                django_datatables.qs('#filtered_sum').innerHTML = this.filter_calcs.calcs.filtered_sum.toString()
+                django_datatables.qs('#filtered_mean').innerHTML = this.filter_calcs.calcs.mean.toFixed(1)
+                django_datatables.qs('#filtered_sd').innerHTML = Math.sqrt(this.filter_calcs.calcs.M2 / (this.filter_calcs.calcs.count - 1)).toFixed(1)
             }
         }
     </script>
