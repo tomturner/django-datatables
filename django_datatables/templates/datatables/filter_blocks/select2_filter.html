@@ -76,9 +76,7 @@
                 var sorted_keys = this.filter_calcs.sort_keys()
                 var k = sorted_keys.next()
                 while (!k.done){
-                    var count = this.filter_calcs.badge_string(k.value);
-                    var label = count ? (k.value + ' (' + count + ')') : k.value;
-                    htmldata += optionhtml.replace(/%1/g, label).replace(/%6/g, encodeURI(k.value))
+                    htmldata += optionhtml.replace(/%1/g, k.value).replace(/%6/g, encodeURI(k.value))
                     k = sorted_keys.next()
                 }
                 var select = this.get_select()
@@ -88,6 +86,22 @@
                     select.addEventListener('change', this.this_fn('buildfilter', true))
                 }
                 this.buildfilter(false)
+                this.refresh()
+            }
+
+            this.refresh = function () {
+                var select = this.get_select()
+                if (!select) return
+                Array.prototype.forEach.call(select.options, function (opt) {
+                    var key
+                    try {
+                        key = decodeURI(opt.value)
+                    } catch (e) {
+                        key = opt.value
+                    }
+                    var count = this.filter_calcs.badge_string(key)
+                    opt.text = count ? (key + ' (' + count + ')') : key
+                }.bind(this))
             }
 
             this.clear = function () {

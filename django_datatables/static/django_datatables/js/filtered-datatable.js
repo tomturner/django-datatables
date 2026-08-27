@@ -1064,6 +1064,10 @@ if (typeof django_datatables === 'undefined') {
                 dataTable_setup.layout = layoutFromDom(dataTable_setup.dom);
                 delete dataTable_setup.dom;
             }
+            if (dataTable_setup.pageLength != null) {
+                var parsedLength = parseInt(dataTable_setup.pageLength, 10);
+                if (!isNaN(parsedLength)) dataTable_setup.pageLength = parsedLength;
+            }
             if (typeof (tablesetup.tableOptions.rowGroup) != 'undefined') {
                 dataTable_setup['rowGroup'] =
                     {
