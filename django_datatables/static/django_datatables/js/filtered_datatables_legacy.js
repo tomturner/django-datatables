@@ -1068,6 +1068,16 @@ if (typeof django_datatables === 'undefined') {
                 var parsedLength = parseInt(dataTable_setup.pageLength, 10);
                 if (!isNaN(parsedLength)) dataTable_setup.pageLength = parsedLength;
             }
+            var prevStateLoad = dataTable_setup.stateLoadParams;
+            dataTable_setup.stateLoadParams = function (settings, data) {
+                if (data && data.length != null) {
+                    var savedLength = parseInt(data.length, 10);
+                    if (!isNaN(savedLength)) data.length = savedLength;
+                }
+                if (typeof prevStateLoad === 'function') {
+                    return prevStateLoad(settings, data);
+                }
+            };
             if (typeof (tablesetup.tableOptions.rowGroup) != 'undefined') {
                 dataTable_setup['rowGroup'] =
                     {

@@ -77,7 +77,7 @@ class Example1(DatatableFilterMixin,ExcelDownload, ClipboardCopy,  MainMenu, Dat
         # table.add_js_filters('tag', 'DirectTag')
         # table.table_options['row_href'] = [ajax_command('send_row')]
         table.table_options['no_col_search'] = True
-        table.table_options['pageLength'] = '22'
+        table.table_options['pageLength'] = 22
         table.max_records = 94
         self.add_modal_filter(table)
 
