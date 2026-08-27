@@ -1041,7 +1041,7 @@ if (typeof django_datatables === 'undefined') {
                 if (tablesetup.tableOptions.ajax_url !== undefined){
                     url = tablesetup.tableOptions.ajax_url
                 } else {
-                    url = window.location.search
+                    url = window.location.pathname + window.location.search
                 }
                 dataTable_setup.ajax = {
                     'url': url,
