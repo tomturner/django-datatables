@@ -25,13 +25,16 @@
 
 {% block javascript %}
     <script>
-        $("#{{ datatable.table_id }}-filter-block").sortable();
-        $("#{{ datatable.table_id }}-filter-block").disableSelection();
+        django_datatables.sortable("#{{ datatable.table_id }}-filter-block");
         function collapse_all(html_id) {
-            $("#" + html_id + "-filter-block .card-body").collapse('hide')
+            django_datatables.qsa("#" + html_id + "-filter-block .card-body").forEach(function (el) {
+                el.classList.remove('show');
+            });
         }
         function show_all(html_id) {
-            $("#" + html_id + "-filter-block .card-body").collapse('show')
+            django_datatables.qsa("#" + html_id + "-filter-block .card-body").forEach(function (el) {
+                el.classList.add('show');
+            });
         }
     </script>
 {% endblock %}

@@ -12,27 +12,42 @@
             this.storage_key = 'select2_filter'
             django_datatables.FilterBase.call(this, column_no, html_id, options)
 
+            this.get_select = function () {
+                return django_datatables.qs("#" + this.html_id + " select")
+            }
+
+            this.selected_values = function () {
+                var select = this.get_select()
+                if (!select) return []
+                return Array.prototype.map.call(select.selectedOptions, function (opt) {
+                    return opt.value
+                })
+            }
+
+            this.selected_texts = function () {
+                var select = this.get_select()
+                if (!select) return []
+                return Array.prototype.map.call(select.selectedOptions, function (opt) {
+                    return opt.text
+                })
+            }
+
             this.load_state = function (state_data) {
-                var context = $('#' + this.html_id)
-                $("select", context).val(state_data).trigger('change')
+                var select = this.get_select()
+                if (!select) return
+                Array.prototype.forEach.call(select.options, function (opt) {
+                    opt.selected = state_data.indexOf(opt.value) !== -1
+                })
+                select.dispatchEvent(new Event('change', {bubbles: true}))
             }
 
             this.save_data = function (data) {
-                var selected_ids = []
-                var selected = $("#" + this.html_id + " select").select2('data');
-                for (var i = 0; i < selected.length; i++) {
-                    selected_ids.push(selected[i].id)
-                }
-                return selected_ids
+                return this.selected_values()
             }
 
             this.buildfilter = function () {
                 var refresh = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : false;
-                this.filter_data = [];
-                var selected = $("#" + this.html_id + " select").select2('data');
-                for (var i = 0; i < selected.length; i++) {
-                    this.filter_data.push(selected[i].text)
-                }
+                this.filter_data = this.selected_texts();
                 if (refresh){
                     this.pTable.table.api().draw();
                 }
@@ -55,26 +70,26 @@
                 var sorted_keys = this.filter_calcs.sort_keys()
                 var k = sorted_keys.next()
                 while (!k.done){
-                    htmldata += optionhtml.replace(/%1/g, k.value).replace(/%6/g, encodeURI(k.value))
+                    var label = k.value + ' (' + this.filter_calcs.badge_string(k.value) + ')'
+                    htmldata += optionhtml.replace(/%1/g, label).replace(/%6/g, encodeURI(k.value))
                     k = sorted_keys.next()
                 }
-                var context = $('#' + this.html_id)
-                $('.filter-content', context).html(htmldata);
+                var select = this.get_select()
+                if (select) select.innerHTML = htmldata;
                 this.restore_state()
-                $("select", context).select2({
-                    templateResult: this.this_fn_parameter('format_template')
-                }).change(this.this_fn('buildfilter', true))
+                if (select) {
+                    select.addEventListener('change', this.this_fn('buildfilter', true))
+                }
                 this.buildfilter(false)
             }
 
             this.clear = function () {
-                var context = $('#' + this.html_id)
-                $("select", context).val('').trigger('change')
-            }
-            this.format_template = function (state) {
-                var dropdown_item = '<span>%1<span class="float-right mx-1 small badge badge-pill %3">%2</span></span>';
-                if (state.loading) return;
-                return $(dropdown_item.replace('%1', state.text).replace('%2', this.filter_calcs.badge_string(state.text)).replace('%3', this.filter_calcs.badge_colour(state.text)[0]));
+                var select = this.get_select()
+                if (!select) return
+                Array.prototype.forEach.call(select.options, function (opt) {
+                    opt.selected = false
+                })
+                select.dispatchEvent(new Event('change', {bubbles: true}))
             }
         }
 

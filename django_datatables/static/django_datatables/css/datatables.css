@@ -199,3 +199,12 @@
 .select-panel{
     line-height: 18px;
 }
+
+#filter-block,
+[id$="-filter-block"] {
+    user-select: none;
+}
+
+.dt-sortable-dragging {
+    opacity: 0.6;
+}

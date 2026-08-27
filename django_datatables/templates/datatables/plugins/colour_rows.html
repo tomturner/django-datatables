@@ -5,7 +5,7 @@
             for (var rc = 0; rc < colour_dict.length; rc++) {
                 var rowclass = colour_dict[rc].values[data[colour_dict[rc].column]]
                 if (typeof (rowclass) != 'undefined') {
-                    $(row).addClass(rowclass)
+                    django_datatables.addClass(row, rowclass)
                 }
             }
         }

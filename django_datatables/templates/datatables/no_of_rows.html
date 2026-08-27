@@ -9,11 +9,14 @@
 <script>
     var plugin = {
         init: function (table, state_data) {
-            $('#{{ datatable.table_id }}-dt-length').val(table.table.api().page.len())
-            $('#{{ datatable.table_id }}-dt-length').change(function (select) {
-                table.table.api().page.len($(this).val())
-                table.table.api().draw()
-            })
+            var lengthEl = django_datatables.qs('#{{ datatable.table_id }}-dt-length');
+            if (lengthEl) {
+                lengthEl.value = table.table.api().page.len();
+                lengthEl.addEventListener('change', function () {
+                    table.table.api().page.len(this.value)
+                    table.table.api().draw()
+                })
+            }
         },
     }
     django_datatables.add_plugin('{{ datatable.table_id }}', plugin)

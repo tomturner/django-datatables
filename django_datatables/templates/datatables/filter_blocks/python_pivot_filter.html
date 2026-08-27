@@ -15,10 +15,16 @@
             filtered_options = {{ options|safe }}
                 django_datatables.PivotFilter.call(this, column_no, html_id, options);
             this.html = function () {
-                var context = $('#{{ html_id }}');
-                $(".filtercheck", context).change(this.this_fn('buildfilter', true));
-                $(".all-check", context).click(this.this_fn('checkall', true));
-                $(".none-check", context).click(this.this_fn('checkall', false));
+                var context = django_datatables.qs('#{{ html_id }}');
+                django_datatables.qsa(".filtercheck", context).forEach(function (el) {
+                    el.addEventListener('change', this.this_fn('buildfilter', true));
+                }.bind(this));
+                django_datatables.qsa(".all-check", context).forEach(function (el) {
+                    el.addEventListener('click', this.this_fn('checkall', true));
+                }.bind(this));
+                django_datatables.qsa(".none-check", context).forEach(function (el) {
+                    el.addEventListener('click', this.this_fn('checkall', false));
+                }.bind(this));
                 this.restore_state();
                 this.buildfilter(false);
             };

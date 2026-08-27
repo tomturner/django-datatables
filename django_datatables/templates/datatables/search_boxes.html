@@ -22,39 +22,43 @@
 <script>
     var plugin = {
         init: function (table, state_data) {
-            $('#{{ table.table_id }}_wrapper .column-search, #{{ table.table_id }}_wrapper .column-search-select').each(function () {
+            django_datatables.qsa('#{{ table.table_id }}_wrapper .column-search, #{{ table.table_id }}_wrapper .column-search-select').forEach(function (el) {
                 try {
-                    $(this).val(state_data.columns[table.table.api().column($(this).attr('data-col') + ':name').index()].search.search)
+                    el.value = state_data.columns[table.table.api().column(el.getAttribute('data-col') + ':name').index()].search.search
                 } catch (e) {
                     console.log(e)
                 }
-                if ($(this).attr('data-col') != '' && this.value != '') {
+                if (el.getAttribute('data-col') != '' && el.value != '') {
                     table.table.api().draw(false)
-                    table.table.api().column($(this).attr('data-col') + ':name').search(this.value, false, true, true)
+                    table.table.api().column(el.getAttribute('data-col') + ':name').search(el.value, false, true, true)
                 }
             })
-            $('#{{ table.table_id }}_wrapper .column-search').on('keyup', function () {
-                table.table.api().column($(this).attr('data-col') + ':name').search(this.value, false, true, true)
-                    .draw();
+            django_datatables.qsa('#{{ table.table_id }}_wrapper .column-search').forEach(function (el) {
+                el.addEventListener('keyup', function () {
+                    table.table.api().column(this.getAttribute('data-col') + ':name').search(this.value, false, true, true)
+                        .draw();
+                })
             })
-            $('#{{ table.table_id }}_wrapper .column-search-select').on('change', function () {
-                table.table.api().column($(this).attr('data-col') + ':name').search(this.value, false, true, true)
-                    .draw();
+            django_datatables.qsa('#{{ table.table_id }}_wrapper .column-search-select').forEach(function (el) {
+                el.addEventListener('change', function () {
+                    table.table.api().column(this.getAttribute('data-col') + ':name').search(this.value, false, true, true)
+                        .draw();
+                })
             })
             
         },
 
         clear: function () {
             var table = django_datatables.DataTables['{{ table.table_id }}'].table
-            var search_boxes = $('#{{ table.table_id }}_wrapper .column-search')
+            var search_boxes = django_datatables.qsa('#{{ table.table_id }}_wrapper .column-search')
             for (var s = 0; s < search_boxes.length; s++) {
                 search_boxes[s].value = ''
-                table.api().column($(search_boxes[s]).attr('data-col') + ':name').search('', false, true, true);
+                table.api().column(search_boxes[s].getAttribute('data-col') + ':name').search('', false, true, true);
             }
-            var search_boxes_select = $('#{{ table.table_id }}_wrapper .column-search-select')
+            var search_boxes_select = django_datatables.qsa('#{{ table.table_id }}_wrapper .column-search-select')
             for (var s = 0; s < search_boxes_select.length; s++) {
-                $(search_boxes_select[s]).val('');
-                table.api().column($(search_boxes_select[s]).attr('data-col') + ':name').search('', false, true, true);
+                search_boxes_select[s].value = '';
+                table.api().column(search_boxes_select[s].getAttribute('data-col') + ':name').search('', false, true, true);
             }
         }
     }

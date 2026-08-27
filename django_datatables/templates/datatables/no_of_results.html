@@ -4,10 +4,13 @@
     var plugin = {
         refresh: function (table) {
             var page_info = table.table.api().page.info()
-            if (page_info.recordsTotal !== page_info.recordsDisplay) {
-                $('#{{ datatable.table_id }}-result-no').html(page_info.recordsDisplay.toString() + '/' + page_info.recordsTotal.toString() + ' results')
-            } else {
-                $('#{{ datatable.table_id }}-result-no').html(page_info.recordsTotal.toString() + ' results')
+            var resultEl = django_datatables.qs('#{{ datatable.table_id }}-result-no');
+            if (resultEl) {
+                if (page_info.recordsTotal !== page_info.recordsDisplay) {
+                    resultEl.innerHTML = page_info.recordsDisplay.toString() + '/' + page_info.recordsTotal.toString() + ' results'
+                } else {
+                    resultEl.innerHTML = page_info.recordsTotal.toString() + ' results'
+                }
             }
         }
     }

@@ -25,15 +25,23 @@
     </table>
 
     <script>
-        $(document).ready(function () {
+        django_datatables.ready(function () {
             {{ datatable.table_id }}_configuration = {{ datatable.col_def_str|safe }};
             new django_datatables.PythonTable("{{ datatable.table_id }}", {{ datatable.table_id }}_configuration);
         })
-        $('#{{ datatable.table_id }} [data-toggle="popover"]').popover({trigger:"hover"})
-        $('#{{ datatable.table_id }}').keyup(function (event) {
-            if (event.which === 13) {
-                var elem = $('.cell-input:focus').blur();
+        django_datatables.qsa('#{{ datatable.table_id }} [data-toggle="popover"]').forEach(function (el) {
+            if (!el.getAttribute('title') && el.getAttribute('data-content')) {
+                el.setAttribute('title', el.getAttribute('data-content'));
             }
         });
+        var tableEl = django_datatables.qs('#{{ datatable.table_id }}');
+        if (tableEl) {
+            tableEl.addEventListener('keyup', function (event) {
+                if (event.which === 13) {
+                    var elem = document.querySelector('.cell-input:focus');
+                    if (elem) elem.blur();
+                }
+            });
+        }
     </script>
 {% endspaceless %}

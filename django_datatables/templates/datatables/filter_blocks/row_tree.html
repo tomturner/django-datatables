@@ -1,9 +1,9 @@
 {% block javascript %}
     <script>
         function show_tree(button) {
-            var p_table = django_datatables.DataTables[$(button).closest('table').attr('id')]
-            var row = p_table.table.api().row($(button).closest('tr'))
-            var column = p_table.table.api().column($(button).closest('td')).index()
+            var p_table = django_datatables.DataTables[django_datatables.closest(button, 'table').id]
+            var row = p_table.table.api().row(django_datatables.closest(button, 'tr'))
+            var column = p_table.table.api().column(django_datatables.closest(button, 'td')).index()
             for (var f=0; f<p_table.filters.length; f++){
                 if ('{{ html_id }}' ===  p_table.filters[f].html_id){
                     var tree_filter = p_table.filters[f]
@@ -41,14 +41,15 @@
             }
 
             this.reset = function () {
-                var search_boxes = $('#' + this.pTable.table_id + ' .column-search')
+                var search_boxes = django_datatables.qsa('#' + this.pTable.table_id + ' .column-search')
                 for (var s = 0; s < search_boxes.length; s++) {
                     if (search_boxes[s].value != '') {
                         this.no_filter = true
                         return
                     }
                 }
-                if ($('#search_' + this.pTable.table_id).val() !=''){
+                var searchEl = django_datatables.qs('#search_' + this.pTable.table_id)
+                if (searchEl && searchEl.value !=''){
                         this.no_filter = true
                         return;
                 }

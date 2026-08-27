@@ -9,12 +9,18 @@
 
     function datatableWidget(widget, multi_select_table) {
 
+        function selectedValues(select) {
+            if (!select) return [];
+            return Array.prototype.map.call(select.selectedOptions, function (o) { return o.value; });
+        }
+
         function select_options(widget, json_array) {
             var select_data = ''
             for (var o of json_array) {
                 select_data += '<option value=' + o + ' selected></option>'
             }
-            $('#select-' + widget.name).html(select_data)
+            var select = django_datatables.qs('#select-' + widget.name);
+            if (select) select.innerHTML = select_data;
         }
 
         function removeItem(arr, value) {
@@ -27,9 +33,9 @@
 
         function datatableWidgetRowClick() {
             var row_element = this;
-            var row = widget.dt.api().row($(row_element));
-            var select_data = $('#select-' + widget.name).val();
-            if (!$(this).hasClass('table-primary')) {
+            var row = widget.dt.api().row(row_element);
+            var select_data = selectedValues(django_datatables.qs('#select-' + widget.name));
+            if (!django_datatables.hasClass(this, 'table-primary')) {
                 select_data.push(row.data()[widget.id_column]);
                 row.data()[widget.select_column] = widget.tick;
             } else {
@@ -38,18 +44,18 @@
             }
             select_options(widget, select_data);
             row.invalidate();
-            $(row_element).toggleClass('table-primary');
+            django_datatables.toggleClass(row_element, 'table-primary');
         }
 
-        var select_data = $('#select-' + widget.name).val();
-        multi_select_table.on('click', 'tbody tr', datatableWidgetRowClick);
+        var select_data = selectedValues(django_datatables.qs('#select-' + widget.name));
+        django_datatables.on(multi_select_table, 'click', datatableWidgetRowClick, 'tbody tr');
 
-        if (multi_select_table.length > 0) {
-            multi_select_table.find('tr').each(function () {
+        if (multi_select_table) {
+            django_datatables.qsa('tr', multi_select_table).forEach(function (tr) {
                 try {
-                    var row = widget.dt.api().row($(this));
+                    var row = widget.dt.api().row(tr);
                     if (select_data.indexOf(row.data()[widget.id_column].toString()) > -1) {
-                        $(this).addClass('table-primary');
+                        django_datatables.addClass(tr, 'table-primary');
                         row.data()[widget.select_column] = widget.tick;
                         row.invalidate();
                     }
@@ -67,10 +73,9 @@
         widget.name = '{{ widget.name }}';
         widget.select_column = {{selected_column}};
 
-            $('#{{ table.table_id }}').on('init.dt', function () {
-                var multi_select_table = $(this);
-                // var initial_data = $('#select-' + widget.name).val();
-                widget.dt = django_datatables.DataTables[this.id].table;
+            django_datatables.on_table_init('{{ table.table_id }}', function (pTable) {
+                var multi_select_table = django_datatables.qs('#{{ table.table_id }}');
+                widget.dt = pTable.table;
                 datatableWidget(widget, multi_select_table);
             })
     })()

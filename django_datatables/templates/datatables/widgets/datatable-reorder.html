@@ -1,15 +1,16 @@
 {% load ajax_helpers %}
 {{ table.render }}
 <script>
-    $('#{{ table.table_id }}').on('init.dt', function () {
-        $('#{{ table.table_id }}').on('row-reordered.dt', function () {
+    django_datatables.on_table_init('{{ table.table_id }}', function (pTable) {
+        pTable.table.api().on('row-reordered', function () {
             var table_data = []
             for (var i = 0; i < django_datatables.DataTables.{{ table.table_id }}.table.api().data().length; i++) {
                 table_data.push(django_datatables.DataTables.{{ table.table_id }}.table.api().row(i).data().slice(0, 2))
             }
             var order = {}
             try{
-                order['url'] = django_modal.modal_div().attr('data-url')
+                var modalEl = django_datatables.elementOf(django_modal.modal_div());
+                order['url'] = modalEl ? modalEl.getAttribute('data-url') : undefined;
             } catch (e) {
             }
             order['datatable'] = 'sort'

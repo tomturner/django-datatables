@@ -26,7 +26,7 @@
                 row += '<td>' + cell_data + '</td>';
             }
             row += '</tr>';
-            $('#' + table.table_id).append(row);
+            django_datatables.qs('#' + table.table_id).insertAdjacentHTML('beforeend', row);
         }
     })();
 </script>

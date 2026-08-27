@@ -77,7 +77,8 @@
                     footer = footer.replace('%' + c + '%', this.formatting_functions[this.setup[c].sum](column_totals[c], this.setup[c], column_totals, c, column_map))
                 }
             }
-            $(table.table.api().table().footer()).html(footer)
+            var footerEl = table.table.api().table().footer();
+            if (footerEl) footerEl.innerHTML = footer;
             table.table.api().columns.adjust() // fixes a problem with scrollX setting
         }
     }

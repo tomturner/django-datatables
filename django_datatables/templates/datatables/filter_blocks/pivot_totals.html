@@ -28,13 +28,13 @@
             this.storage_key = 'pivot_totals'
             this.refresh = function () {
                 totals = this.filter_calcs.calcs
-                $("#" + html_id + " .total").each(function () {
-                    var result = totals[decodeURI($(this).attr("data-value"))]
-                    $(this).html(django_datatables.utilities.numberWithCommas(result[0]))
+                django_datatables.qsa("#" + html_id + " .total").forEach(function (el) {
+                    var result = totals[decodeURI(el.getAttribute("data-value"))]
+                    el.innerHTML = django_datatables.utilities.numberWithCommas(result[0])
                 })
-                $("#" + html_id + " .overall").each(function () {
-                    var result = totals[decodeURI($(this).attr("data-value"))]
-                    $(this).html(django_datatables.utilities.numberWithCommas(result[1]))
+                django_datatables.qsa("#" + html_id + " .overall").forEach(function (el) {
+                    var result = totals[decodeURI(el.getAttribute("data-value"))]
+                    el.innerHTML = django_datatables.utilities.numberWithCommas(result[1])
                 })
             }
             this.init_filters = function () {

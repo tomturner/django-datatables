@@ -2,20 +2,24 @@
 <script>
     filter = {
         init: function (table) {
-            $('#search_{{ table.table_id }}').keyup(function () {
-                table.table.api().search(this.value).draw();
-            });
-            try {
-                $('#search_{{ table.table_id }}').val(table.table.api().state.loaded().search.search);
-            } catch (e) {
-                console.log(e)
+            var searchEl = django_datatables.qs('#search_{{ table.table_id }}');
+            if (searchEl) {
+                searchEl.addEventListener('keyup', function () {
+                    table.table.api().search(this.value).draw();
+                });
+                try {
+                    searchEl.value = table.table.api().state.loaded().search.search;
+                } catch (e) {
+                    console.log(e)
+                }
             }
         },
 
         clear: function () {
             table = django_datatables.DataTables['{{ table.table_id }}'].table
             table.api().search('');
-            $('#search_{{ table.table_id }}').val('')
+            var searchEl = django_datatables.qs('#search_{{ table.table_id }}');
+            if (searchEl) searchEl.value = '';
         }
     }
     django_datatables.add_plugin('{{ table.table_id }}', filter)
